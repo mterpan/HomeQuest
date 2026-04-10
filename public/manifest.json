@@ -1,0 +1,21 @@
+{
+  "name": "HomeQuest | Your Moving Companion",
+  "short_name": "HomeQuest",
+  "description": "Track rentals, manage tasks, and plan your move with HomeQuest.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f5f2ed",
+  "theme_color": "#5A5A40",
+  "icons": [
+    {
+      "src": "https://api.dicebear.com/7.x/icons/png?seed=house&backgroundColor=5A5A40&color=f5f2ed",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://api.dicebear.com/7.x/icons/png?seed=house&backgroundColor=5A5A40&color=f5f2ed",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

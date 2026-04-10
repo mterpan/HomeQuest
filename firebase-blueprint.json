@@ -1,0 +1,81 @@
+{
+  "entities": {
+    "House": {
+      "title": "House",
+      "description": "A rental house offer being tracked.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Name or title of the house" },
+        "url": { "type": "string", "description": "URL to the listing" },
+        "bedrooms": { "type": "number", "description": "Number of bedrooms" },
+        "bathrooms": { "type": "number", "description": "Number of bathrooms" },
+        "price": { "type": "number", "description": "Monthly rent price" },
+        "location": { "type": "string", "description": "Location or address" },
+        "isFurnished": { "type": "boolean", "description": "Whether the house is furnished" },
+        "notes": { "type": "string", "description": "Personal notes about the house" },
+        "photos": { "type": "array", "items": { "type": "string" }, "description": "List of photo URLs" },
+        "userId": { "type": "string", "description": "UID of the owner" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp" }
+      },
+      "required": ["name", "userId", "createdAt"]
+    },
+    "Task": {
+      "title": "Task",
+      "description": "A to-do item for the move.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Task title" },
+        "description": { "type": "string", "description": "Task description" },
+        "dueDate": { "type": "string", "format": "date-time", "description": "Due date for the timeline" },
+        "categoryId": { "type": "string", "description": "ID of the category" },
+        "status": { "type": "string", "enum": ["todo", "in-progress", "done"], "description": "Current status" },
+        "userId": { "type": "string", "description": "UID of the owner" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp" }
+      },
+      "required": ["title", "status", "userId", "createdAt"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "A category for tasks.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Category name" },
+        "color": { "type": "string", "description": "Hex color code" },
+        "userId": { "type": "string", "description": "UID of the owner" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp" }
+      },
+      "required": ["name", "userId", "createdAt"]
+    },
+    "Event": {
+      "title": "Event",
+      "description": "A calendar event.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Event title" },
+        "date": { "type": "string", "format": "date-time", "description": "Event date" },
+        "categoryId": { "type": "string", "description": "ID of the category" },
+        "userId": { "type": "string", "description": "UID of the owner" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp" }
+      },
+      "required": ["title", "date", "userId", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/houses/{houseId}": {
+      "schema": "House",
+      "description": "Collection of rental house offers"
+    },
+    "/tasks/{taskId}": {
+      "schema": "Task",
+      "description": "Collection of moving tasks"
+    },
+    "/categories/{categoryId}": {
+      "schema": "Category",
+      "description": "Collection of task categories"
+    },
+    "/events/{eventId}": {
+      "schema": "Event",
+      "description": "Collection of calendar events"
+    }
+  }
+}

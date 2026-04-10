@@ -1,0 +1,169 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: houses
+    // Fields:
+    //   - name: string (1-100) - required
+    //   - url: string (0-1000) - optional
+    //   - bedrooms: number (0-20) - optional
+    //   - bathrooms: number (0-20) - optional
+    //   - price: number (0-1000000) - optional
+    //   - location: string (0-200) - optional
+    //   - isFurnished: bool - optional
+    //   - notes: string (0-2000) - optional
+    //   - photos: list of strings (max 8) - optional
+    //   - userId: string - required
+    //   - createdAt: timestamp - required
+    //   - updatedAt: timestamp - optional
+    //
+    // Collection: tasks
+    // Fields:
+    //   - title: string (1-200) - required
+    //   - description: string (0-1000) - optional
+    //   - dueDate: string (ISO 8601) - required
+    //   - categoryId: string - optional
+    //   - status: string (todo, in-progress, done) - required
+    //   - userId: string - required
+    //   - createdAt: timestamp - required
+    //   - updatedAt: timestamp - optional
+    //
+    // Collection: categories
+    // Fields:
+    //   - name: string (1-50) - required
+    //   - color: string (hex) - required
+    //   - userId: string - required
+    //   - createdAt: timestamp - required
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+          (request.auth.token.email == "maxence.terpan@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidString(val, min, max) {
+      return val is string && val.size() >= min && val.size() <= max;
+    }
+
+    function isValidOptionalString(data, field, min, max) {
+      return !(field in data) || (data[field] is string && data[field].size() >= min && data[field].size() <= max);
+    }
+
+    function isValidOptionalNumber(data, field, min, max) {
+      return !(field in data) || (data[field] is number && data[field] >= min && data[field] <= max);
+    }
+
+    function isValidOptionalBool(data, field) {
+      return !(field in data) || data[field] is bool;
+    }
+
+    function isValidOptionalList(data, field, maxSize) {
+      return !(field in data) || (data[field] is list && data[field].size() <= maxSize);
+    }
+
+    function hasOnlyAllowedFields(data, allowedFields) {
+      return data.keys().hasOnly(allowedFields);
+    }
+
+    function hasRequiredFields(data, requiredFields) {
+      return data.keys().hasAll(requiredFields);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidHouse(data) {
+      return hasRequiredFields(data, ['name', 'userId']) &&
+        hasOnlyAllowedFields(data, ['name', 'url', 'bedrooms', 'bathrooms', 'price', 'location', 'isFurnished', 'notes', 'photos', 'userId', 'createdAt', 'updatedAt']) &&
+        isValidString(data.name, 1, 100) &&
+        isValidOptionalString(data, 'url', 0, 1000) &&
+        isValidOptionalNumber(data, 'bedrooms', 0, 20) &&
+        isValidOptionalNumber(data, 'bathrooms', 0, 20) &&
+        isValidOptionalNumber(data, 'price', 0, 1000000) &&
+        isValidOptionalString(data, 'location', 0, 200) &&
+        isValidOptionalBool(data, 'isFurnished') &&
+        isValidOptionalString(data, 'notes', 0, 2000) &&
+        isValidOptionalList(data, 'photos', 8) &&
+        data.userId == request.auth.uid;
+    }
+
+    function isValidTask(data) {
+      return hasRequiredFields(data, ['title', 'status', 'userId', 'dueDate']) &&
+        hasOnlyAllowedFields(data, ['title', 'description', 'dueDate', 'categoryId', 'status', 'userId', 'createdAt', 'updatedAt']) &&
+        isValidString(data.title, 1, 200) &&
+        isValidOptionalString(data, 'description', 0, 1000) &&
+        data.status in ['todo', 'in-progress', 'done'] &&
+        data.userId == request.auth.uid;
+    }
+
+    function isValidCategory(data) {
+      return hasRequiredFields(data, ['name', 'color', 'userId']) &&
+        hasOnlyAllowedFields(data, ['name', 'color', 'userId', 'createdAt']) &&
+        isValidString(data.name, 1, 50) &&
+        isValidString(data.color, 4, 7) &&
+        data.userId == request.auth.uid;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create, update: if isOwner(userId) && 
+        hasOnlyAllowedFields(request.resource.data, ['name', 'email', 'role', 'photoURL', 'updatedAt']) &&
+        (request.resource.data.role == resource.data.role || isAdmin());
+    }
+
+    match /houses/{houseId} {
+      allow read: if isDocOwner() || isAdmin();
+      allow create: if isAuthenticated() && isValidHouse(request.resource.data);
+      allow update: if (isDocOwner() || isAdmin()) && isValidHouse(request.resource.data);
+      allow delete: if isDocOwner() || isAdmin();
+    }
+
+    match /tasks/{taskId} {
+      allow read: if isDocOwner() || isAdmin();
+      allow create: if isAuthenticated() && isValidTask(request.resource.data);
+      allow update: if (isDocOwner() || isAdmin()) && isValidTask(request.resource.data);
+      allow delete: if isDocOwner() || isAdmin();
+    }
+
+    match /categories/{categoryId} {
+      allow read: if isDocOwner() || isAdmin();
+      allow create: if isAuthenticated() && isValidCategory(request.resource.data);
+      allow update: if (isDocOwner() || isAdmin()) && isValidCategory(request.resource.data);
+      allow delete: if isDocOwner() || isAdmin();
+    }
+
+    match /events/{eventId} {
+      allow read: if isDocOwner() || isAdmin();
+      allow create, update: if isAuthenticated() && 
+        request.resource.data.userId == request.auth.uid &&
+        isValidString(request.resource.data.title, 1, 200);
+      allow delete: if isDocOwner() || isAdmin();
+    }
+  }
+}
